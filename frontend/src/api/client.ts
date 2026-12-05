@@ -71,8 +71,18 @@ class ApiClient {
     if (!response.ok) {
       let errorMsg = `HTTP Error ${response.status}`;
       try {
-        const errorData = await response.json();
-        errorMsg = errorData.detail || errorMsg;
+        const rawText = await response.text();
+        if (rawText) {
+          try {
+            const errorData = JSON.parse(rawText);
+            errorMsg = errorData.detail || errorMsg;
+          } catch {
+            const trimmed = rawText.replace(/\s+/g, ' ').trim();
+            if (trimmed) {
+              errorMsg = `${errorMsg}: ${trimmed.slice(0, 140)}`;
+            }
+          }
+        }
       } catch {
         // use default message
       }
