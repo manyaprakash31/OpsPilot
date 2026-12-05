@@ -1,3 +1,4 @@
+import os
 import logging
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -17,6 +18,10 @@ def get_engine():
         db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
         
     if db_url.startswith("sqlite"):
+        # On read-only serverless filesystems (e.g., Vercel without DATABASE_URL), write SQLite to /tmp
+        if db_url == "sqlite:///./opspilot.db" and (os.environ.get("VERCEL") or not os.access(".", os.W_OK)):
+            logger.warning("Read-only or Vercel filesystem detected with default SQLite path; falling back to /tmp/opspilot.db")
+            db_url = "sqlite:////tmp/opspilot.db"
         logger.info("Configuring SQLite database engine.")
         return create_engine(
             db_url,
@@ -27,6 +32,7 @@ def get_engine():
         logger.info("Configuring PostgreSQL database engine.")
         return create_engine(
             db_url,
+            connect_args={"connect_timeout": 5},
             pool_pre_ping=True,
             pool_size=10,
             max_overflow=20,

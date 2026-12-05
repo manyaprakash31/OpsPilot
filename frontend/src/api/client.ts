@@ -51,10 +51,17 @@ class ApiClient {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers,
+      });
+    } catch {
+      throw new Error(
+        `Unable to reach OpsPilot backend (${API_BASE}). Check that the backend service and database are active.`
+      );
+    }
 
     if (response.status === 401) {
       // Clear token on 401
