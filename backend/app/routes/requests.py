@@ -585,6 +585,14 @@ def select_recommendation(
     for r in req.recommendations:
         r.is_selected = (r.id == rec.id)
 
+    # Clear any prior undecided pending approvals if the operator switches plans before sign-off
+    existing_pending = db.query(Approval).filter(
+        Approval.request_id == req.id,
+        Approval.status == "pending"
+    ).all()
+    for old_pending in existing_pending:
+        db.delete(old_pending)
+
     # Determine approval requirement
     if rec.estimated_cost > 0:
         req.requires_approval = True

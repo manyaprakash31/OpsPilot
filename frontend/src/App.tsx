@@ -112,6 +112,11 @@ export const App: React.FC = () => {
       setCurrentUser(null);
       setSelectedRequestId(null);
       setSelectedRequestDetail(null);
+      setStats(null);
+      setQueue([]);
+      setRequests([]);
+      setApprovals([]);
+      setAuditEvents([]);
       setCurrentView('dashboard');
     }
   };
@@ -184,7 +189,7 @@ export const App: React.FC = () => {
                 const updated = await api.getRequest(selectedRequestId);
                 setSelectedRequestDetail(updated);
               }
-              refreshData();
+              await refreshData();
             }}
           />
         )}

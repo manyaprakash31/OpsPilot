@@ -149,6 +149,7 @@ def health_check():
     return {
         "status": "healthy",
         "database": db_status,
+        "database_backend": engine.dialect.name,
         "service": "OpsPilot Operations Engine",
         "version": settings.VERSION,
         "llm_provider": settings.LLM_PROVIDER,
