@@ -390,6 +390,15 @@ def test_closure_conditions_block_resolution_with_pending_approval(client, opera
     # Adopt recommendation requiring approval -> transitions to 'Awaiting Approval'
     client.post(f"/api/requests/{req_id}/select-recommendation?recommendation_id={rec['id']}", headers=operator_headers)
     
+    # Attempt to jump directly to In Progress while approval is still pending
+    prog_blocked = client.post(
+        f"/api/requests/{req_id}/transition",
+        json={"new_status": "In Progress", "reason": "Skipping approval"},
+        headers=operator_headers,
+    )
+    assert prog_blocked.status_code == 400
+    assert "pending" in prog_blocked.json()["detail"].lower() or "illegal state transition" in prog_blocked.json()["detail"].lower()
+
     # Attempt to resolve while approval is still pending
     res = client.post(
         f"/api/requests/{req_id}/transition",

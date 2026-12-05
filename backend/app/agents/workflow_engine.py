@@ -134,6 +134,21 @@ def transition_request_state(
             detail=f"Illegal state transition from '{request.status}' to '{new_state}'. Allowed: {VALID_TRANSITIONS.get(request.status, [])}"
         )
 
+    # Enforce mitigation plan & approval gates before moving to execution ('In Progress')
+    if new_state == "In Progress":
+        pending_approvals = [a for a in (request.approvals or []) if a.status == "pending"]
+        if pending_approvals:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot move to 'In Progress': expenditure approval of INR {pending_approvals[0].cost:,.2f} is still pending in the Approvals Queue."
+            )
+        has_selected_rec = any(r.is_selected for r in (request.recommendations or []))
+        if not has_selected_rec and request.status != "Approved":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot move to 'In Progress' without adopting a mitigation plan first. Adopt a plan in Section 5 (costed plans automatically route to Awaiting Approval)."
+            )
+
     # Validate closure conditions when resolving
     if new_state == "Resolved":
         pending_approvals = [a for a in (request.approvals or []) if a.status == "pending"]

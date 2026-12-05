@@ -479,9 +479,70 @@ def seed_database():
                 previous_value="35",
                 new_value="14",
                 reason="Ledger mismatch flagged: physical audit required before deployment",
-                created_at=datetime.datetime.utcnow() - datetime.timedelta(hours=4)
+                created_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=4)
             )
             db.add(req2_audit)
+            db.commit()
+
+        # Ensure REQ-2026-002 also has risk & mitigation options (idempotent backfill for existing DBs)
+        existing_req2 = db.query(OperationalRequest).filter(OperationalRequest.request_code == "REQ-2026-002").first()
+        if existing_req2:
+            if not existing_req2.risk:
+                db.add(RiskAssessment(
+                    request_id=existing_req2.id,
+                    risk_level="high",
+                    severity_score=76,
+                    operational_impact="21-unit POS terminal shortfall against store claim (14 verified vs 35 reported) risks cashier lane readiness at Chakan/Pune rollout.",
+                    financial_impact="Potential INR 588,000 hardware replacement cost if 21 missing terminals cannot be located.",
+                    schedule_delay_days=3,
+                    deadline_urgency="high",
+                    supporting_evidence=json.dumps([
+                        "POS-PUN-002 verified warehouse count is 14 units vs 35 stated.",
+                        "21-unit physical discrepancy requires audit or emergency replenishment before end of week."
+                    ])
+                ))
+            if len(existing_req2.recommendations or []) == 0:
+                db.add_all([
+                    Recommendation(
+                        request_id=existing_req2.id,
+                        action_key="pos_emergency_procure",
+                        title="Emergency Procure 21 POS Terminals (Hardware Corp)",
+                        description="Authorize emergency purchase & courier dispatch of 21 Dual-Screen POS terminals to close verified deficit.",
+                        feasibility="high",
+                        estimated_cost=588000.0,
+                        pros=json.dumps(["Guarantees full 35-terminal lane readiness before opening"]),
+                        cons=json.dumps(["High unbudgeted hardware capex (INR 588,000)", "Requires Lead Approver sign-off"]),
+                        trade_offs="Immediate capex authorization vs waiting for physical warehouse recount.",
+                        required_approvals=json.dumps(["lead_approver"]),
+                        is_selected=False
+                    ),
+                    Recommendation(
+                        request_id=existing_req2.id,
+                        action_key="pos_depot_rebalance",
+                        title="Express Inter-Hub Transfer of 21 Spare POS Units",
+                        description="Rebalance 21 reserve POS terminals from Mumbai Bhiwandi hub via secured overnight van.",
+                        feasibility="medium",
+                        estimated_cost=12000.0,
+                        pros=json.dumps(["Avoids INR 588,000 capex; INR 12,000 transport only", "Arrives within 24 hours"]),
+                        cons=json.dumps(["Reduces Mumbai spare pool"]),
+                        trade_offs="Low logistics cost vs regional spare reserve reduction.",
+                        required_approvals=json.dumps(["operations_manager"]),
+                        is_selected=False
+                    ),
+                    Recommendation(
+                        request_id=existing_req2.id,
+                        action_key="pos_physical_bin_audit",
+                        title="Physical Chakan Bin Recount & Quarantine Audit",
+                        description="Dispatch warehouse lead to physically reconcile Chakan staging bays before ordering extra hardware.",
+                        feasibility="high",
+                        estimated_cost=0.0,
+                        pros=json.dumps(["Zero spend if misplaced stock is located in staging"]),
+                        cons=json.dumps(["Takes 12 hours before hardware dispatch decision"]),
+                        trade_offs="Zero expenditure traded for 12-hour audit delay.",
+                        required_approvals=json.dumps(["operations_manager"]),
+                        is_selected=False
+                    )
+                ])
             db.commit()
 
         # Request 3: Missing Information (Edge Case 1)
