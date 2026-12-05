@@ -69,9 +69,11 @@ def test_operator_cannot_approve_action(client, operator_headers):
     assert unauth_res.status_code == 403
     assert "cannot authorize financial commitments" in unauth_res.json()["detail"].lower()
     
-    # Verify approval state was NOT modified
+    # Verify approval state was NOT modified and status_filter=all includes it
     appr_check = client.get("/api/approvals?status_filter=pending", headers=operator_headers)
     assert any(a["id"] == approval_id and a["status"] == "pending" for a in appr_check.json())
+    all_check = client.get("/api/approvals?status_filter=all", headers=operator_headers)
+    assert any(a["id"] == approval_id and a["status"] == "pending" for a in all_check.json())
 
 # PHASE 7 TEST 5 & 6: Changing frontend state / forged user ID cannot bypass authorization
 def test_forged_role_or_id_cannot_bypass_authorization(client):

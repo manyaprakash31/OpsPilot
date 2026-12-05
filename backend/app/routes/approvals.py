@@ -17,9 +17,10 @@ def list_approvals(
 ):
     """
     Lists approval requests. Default to 'pending' queue for operations managers and approvers.
+    Pass status_filter='all' (or empty) to retrieve all approvals across statuses.
     """
     query = db.query(Approval)
-    if status_filter:
+    if status_filter and status_filter.lower() != "all":
         query = query.filter(Approval.status == status_filter)
     approvals = query.order_by(Approval.created_at.desc()).all()
     return approvals
