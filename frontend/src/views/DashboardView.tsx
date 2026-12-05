@@ -141,7 +141,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="mt-3">
             <span className="font-mono text-2xl font-bold tabular-nums text-ink">
-              {(stats?.overdue_requests ?? 0) + (stats?.blocked_count ?? 0)}
+              {stats?.overdue_requests ?? '—'}
             </span>
           </div>
           <div className="mt-1 text-[11px] font-sans text-ink-muted">

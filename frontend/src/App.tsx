@@ -178,6 +178,7 @@ export const App: React.FC = () => {
 
         {currentView === 'detail' && selectedRequestDetail && (
           <RequestDetailView
+            key={selectedRequestDetail.id}
             request={selectedRequestDetail}
             currentUser={currentUser}
             onBack={() => {

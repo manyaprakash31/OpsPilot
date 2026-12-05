@@ -559,5 +559,62 @@ def test_security_headers_present(client):
     assert res.headers.get("x-frame-options") == "DENY"
     assert "default-src" in res.headers.get("content-security-policy", "")
 
+# SECOND STORE LAUNCH CASE DEMO: Bengaluru Indiranagar Smart Refrigeration Units
+def test_bengaluru_store_launch_demo_end_to_end(client, operator_headers, approver_headers):
+    """Verify complete second store launch demo: email intake -> HVAC-BLR-001 check -> charter airlift approval -> closure."""
+    email_payload = {
+        "sender": "dispatch@vortexcoldchain.in",
+        "subject": "URGENT: 8-day delay on 200 Smart Refrigeration Units for Bengaluru Store Launch",
+        "body": (
+            "Our supplier Vortex ColdChain has reported that 200 smart refrigeration units required for the "
+            "Bengaluru Indiranagar flagship store launch will be delayed by 8 days due to compressor customs clearance. "
+            "Store opening is in 5 days, and only 45 units are currently available in the Whitefield warehouse. "
+            "Executive freight authorization is required by 5:30 PM IST today."
+        ),
+    }
+    res = client.post("/api/requests/email", json=email_payload, headers=operator_headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "New"
+    assert data["priority"] == "critical"
+    assert data["has_conflicts"] is False
+    assert data["has_missing_info"] is False
+    assert data["facts"]["location"] == "Bengaluru Flagship Store (Indiranagar)"
+    assert data["facts"]["requested_quantity"] == 200
+    assert data["facts"]["available_quantity"] == 45
+    assert data["facts"]["delay_days"] == 8
+    assert len(data["recommendations"]) == 3
+    assert len(data["communication_drafts"]) == 3
+
+    # Adopt Charter Refrigerated Airlift (INR 58,000) and approve via Lead Approver
+    req_id = data["id"]
+    airlift_rec = next(r for r in data["recommendations"] if r["estimated_cost"] == 58000.0)
+    sel_res = client.post(
+        f"/api/requests/{req_id}/select-recommendation?recommendation_id={airlift_rec['id']}",
+        headers=operator_headers,
+    )
+    assert sel_res.status_code == 200
+    assert sel_res.json()["status"] == "Awaiting Approval"
+    approval_id = sel_res.json()["approvals"][0]["id"]
+
+    appr_res = client.post(
+        f"/api/approvals/{approval_id}/decision",
+        json={"action": "approve"},
+        headers=approver_headers,
+    )
+    assert appr_res.status_code == 200
+    assert appr_res.json()["status"] == "approved"
+
+# SECURITY: Login brute-force lockout handles naive/aware UTC timestamps cleanly
+def test_login_lockout_after_failed_attempts(client):
+    """Verify 5 failed logins trigger HTTP 429 lockout without datetime timezone mismatch error."""
+    for _ in range(5):
+        fail = client.post("/api/auth/login", json={"username": "test_manager", "password": "WrongPassword!"})
+        assert fail.status_code == 401
+
+    locked = client.post("/api/auth/login", json={"username": "test_manager", "password": "WrongPassword!"})
+    assert locked.status_code == 429
+    assert "temporarily locked" in locked.json()["detail"].lower()
+
 
 

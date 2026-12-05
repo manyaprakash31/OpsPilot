@@ -19,14 +19,20 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
     username = credentials.username.strip().lower()
     now = datetime.datetime.now(datetime.timezone.utc)
     
-    # Check rate limit / lockout
+    # Check rate limit / lockout (handle naive DateTime columns from SQLite/Postgres safely)
     user = db.query(User).filter(User.username == username).first()
-    if user and user.locked_until and user.locked_until > now:
-        remaining_minutes = int((user.locked_until - now).total_seconds() / 60) + 1
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Account temporarily locked due to excessive failed attempts. Please retry in {remaining_minutes} minutes."
+    if user and user.locked_until:
+        locked_until_utc = (
+            user.locked_until.replace(tzinfo=datetime.timezone.utc)
+            if user.locked_until.tzinfo is None
+            else user.locked_until
         )
+        if locked_until_utc > now:
+            remaining_minutes = int((locked_until_utc - now).total_seconds() / 60) + 1
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Account temporarily locked due to excessive failed attempts. Please retry in {remaining_minutes} minutes."
+            )
 
     if not user or not verify_password(credentials.password, user.hashed_password):
         if user:

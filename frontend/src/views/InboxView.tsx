@@ -48,7 +48,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
   const [statusFilter, setStatusFilter] = useState('');
 
   // Quick Preset Scenarios for Evaluators
-  const loadPreset = (preset: 'pune' | 'conflict' | 'missing' | 'injection') => {
+  const loadPreset = (preset: 'pune' | 'bengaluru' | 'conflict' | 'missing' | 'injection') => {
     setErrorMsg(null);
     if (preset === 'pune') {
       setActiveTab('email');
@@ -58,6 +58,15 @@ export const InboxView: React.FC<InboxViewProps> = ({
         'A supplier has reported that 500 display units required for a Pune store launch will be delayed by 10 days. ' +
         'The store is scheduled to open next week, and only 120 units are currently available in the warehouse. ' +
         'The team must assess the impact, identify alternatives, and obtain approval for additional costs by 4:00 PM.'
+      );
+    } else if (preset === 'bengaluru') {
+      setActiveTab('email');
+      setEmailSender('dispatch@vortexcoldchain.in');
+      setEmailSubject('URGENT: 8-day delay on 200 Smart Refrigeration Units for Bengaluru Store Launch');
+      setEmailBody(
+        'Our supplier Vortex ColdChain has reported that 200 smart refrigeration units required for the Bengaluru Indiranagar flagship store launch will be delayed by 8 days due to compressor customs clearance. ' +
+        'Store opening is in 5 days, and only 45 units are currently available in the Whitefield warehouse. ' +
+        'Executive freight authorization is required by 5:30 PM IST today.'
       );
     } else if (preset === 'conflict') {
       setActiveTab('email');
@@ -167,6 +176,14 @@ export const InboxView: React.FC<InboxViewProps> = ({
           >
             <span className="w-2 h-2 rounded-full bg-accent" />
             <span>Primary Demo: Pune Store Launch (500 Units)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => loadPreset('bengaluru')}
+            className="px-3 py-1.5 bg-paper text-xs font-mono border border-paper-border hover:border-ink hover:text-ink transition-all rounded font-medium flex items-center gap-1.5"
+          >
+            <span className="w-2 h-2 rounded-full bg-opstatus-info" />
+            <span>Demo Case 2: Bengaluru Store Launch (200 Units)</span>
           </button>
           <button
             type="button"

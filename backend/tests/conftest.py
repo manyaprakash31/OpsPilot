@@ -27,16 +27,36 @@ def setup_test_db():
     db.add_all(users)
     
     # Inventory
-    inv = InventoryItem(
-        sku="DISP-PUN-001",
-        name="Modular Retail Display Units (Pune Store Spec)",
-        location="Pune Warehouse (Chakan Hub)",
-        current_stock=120,
-        reserved_stock=0,
-        unit="units",
-        unit_cost=4500.0
-    )
-    db.add(inv)
+    inv_items = [
+        InventoryItem(
+            sku="DISP-PUN-001",
+            name="Modular Retail Display Units (Pune Store Spec)",
+            location="Pune Warehouse (Chakan Hub)",
+            current_stock=120,
+            reserved_stock=0,
+            unit="units",
+            unit_cost=4500.0
+        ),
+        InventoryItem(
+            sku="HVAC-BLR-001",
+            name="Smart Cold-Chain Refrigeration Units (Bengaluru Flagship Spec)",
+            location="Bengaluru Logistics Park (Whitefield Hub)",
+            current_stock=45,
+            reserved_stock=5,
+            unit="units",
+            unit_cost=18000.0
+        ),
+        InventoryItem(
+            sku="KIOSK-MUM-001",
+            name="Smart Self-Checkout Kiosks (Mumbai Flagship Spec)",
+            location="Mumbai Regional Depot (Bhiwandi)",
+            current_stock=90,
+            reserved_stock=10,
+            unit="units",
+            unit_cost=32000.0
+        ),
+    ]
+    db.add_all(inv_items)
     db.commit()
     db.close()
     

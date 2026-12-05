@@ -60,86 +60,126 @@ def seed_database():
             db.add_all(users)
             db.commit()
 
-        # 2. Seed Verified Inventory
-        if db.query(InventoryItem).count() == 0:
-            items = [
-                InventoryItem(
-                    sku="DISP-PUN-001",
-                    name="Modular Retail Display Units (Pune Store Spec)",
-                    location="Pune Warehouse (Chakan Hub)",
-                    current_stock=120,
-                    reserved_stock=0,
-                    unit="units",
-                    unit_cost=4500.0,
-                    last_verified_at=datetime.datetime.utcnow() - datetime.timedelta(hours=2)
-                ),
-                InventoryItem(
-                    sku="DISP-MUM-001",
-                    name="Modular Retail Display Units (West Zone Buffer)",
-                    location="Mumbai Regional Depot (Bhiwandi)",
-                    current_stock=350,
-                    reserved_stock=100,
-                    unit="units",
-                    unit_cost=4500.0,
-                    last_verified_at=datetime.datetime.utcnow() - datetime.timedelta(hours=5)
-                ),
-                InventoryItem(
-                    sku="DISP-BLR-001",
-                    name="Modular Retail Display Units (South Zone Hub)",
-                    location="Bengaluru Logistics Park",
-                    current_stock=220,
-                    reserved_stock=40,
-                    unit="units",
-                    unit_cost=4500.0,
-                    last_verified_at=datetime.datetime.utcnow() - datetime.timedelta(hours=8)
-                ),
-                InventoryItem(
-                    sku="POS-PUN-002",
-                    name="Touchscreen POS Terminals (Dual Screen)",
-                    location="Pune Warehouse (Chakan Hub)",
-                    current_stock=14,
-                    reserved_stock=0,
-                    unit="units",
-                    unit_cost=28000.0,
-                    last_verified_at=datetime.datetime.utcnow() - datetime.timedelta(hours=12)
-                )
-            ]
-            db.add_all(items)
-            db.commit()
+        # 2. Seed Verified Inventory (idempotent by SKU so new demo SKUs apply to existing DBs)
+        seed_inventory = [
+            InventoryItem(
+                sku="DISP-PUN-001",
+                name="Modular Retail Display Units (Pune Store Spec)",
+                location="Pune Warehouse (Chakan Hub)",
+                current_stock=120,
+                reserved_stock=0,
+                unit="units",
+                unit_cost=4500.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)
+            ),
+            InventoryItem(
+                sku="DISP-MUM-001",
+                name="Modular Retail Display Units (West Zone Buffer)",
+                location="Mumbai Regional Depot (Bhiwandi)",
+                current_stock=350,
+                reserved_stock=100,
+                unit="units",
+                unit_cost=4500.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=5)
+            ),
+            InventoryItem(
+                sku="DISP-BLR-001",
+                name="Modular Retail Display Units (South Zone Hub)",
+                location="Bengaluru Logistics Park",
+                current_stock=220,
+                reserved_stock=40,
+                unit="units",
+                unit_cost=4500.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=8)
+            ),
+            InventoryItem(
+                sku="POS-PUN-002",
+                name="Touchscreen POS Terminals (Dual Screen)",
+                location="Pune Warehouse (Chakan Hub)",
+                current_stock=14,
+                reserved_stock=0,
+                unit="units",
+                unit_cost=28000.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=12)
+            ),
+            InventoryItem(
+                sku="HVAC-BLR-001",
+                name="Smart Cold-Chain Refrigeration Units (Bengaluru Flagship Spec)",
+                location="Bengaluru Logistics Park (Whitefield Hub)",
+                current_stock=45,
+                reserved_stock=5,
+                unit="units",
+                unit_cost=18000.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+            ),
+            InventoryItem(
+                sku="KIOSK-MUM-001",
+                name="Smart Self-Checkout Kiosks (Mumbai Flagship Spec)",
+                location="Mumbai Regional Depot (Bhiwandi)",
+                current_stock=90,
+                reserved_stock=10,
+                unit="units",
+                unit_cost=32000.0,
+                last_verified_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)
+            ),
+        ]
+        for inv_item in seed_inventory:
+            if db.query(InventoryItem).filter(InventoryItem.sku == inv_item.sku).count() == 0:
+                db.add(inv_item)
+        db.commit()
 
-        # 3. Seed Verified Suppliers
-        if db.query(Supplier).count() == 0:
-            suppliers = [
-                Supplier(
-                    code="APEX-FIX-01",
-                    name="Apex Retail Fixtures Pvt Ltd",
-                    contact_email="dispatch@apexfixtures.com",
-                    phone="+91 20 6712 4000",
-                    lead_time_days=14,
-                    rating=4.5,
-                    reliability_tier="Tier-1 Primary"
-                ),
-                Supplier(
-                    code="LOG-BDA-01",
-                    name="BlueDart Aviation Express Logistics",
-                    contact_email="priority.cargo@bluedart.com",
-                    phone="+91 22 2839 6000",
-                    lead_time_days=2,
-                    rating=4.8,
-                    reliability_tier="Tier-1 Cargo"
-                ),
-                Supplier(
-                    code="LOG-DEC-02",
-                    name="Deccan QuickRoads Express Logistics",
-                    contact_email="dispatch@deccanroads.in",
-                    phone="+91 20 2567 1100",
-                    lead_time_days=3,
-                    rating=4.2,
-                    reliability_tier="Tier-2 Ground"
-                )
-            ]
-            db.add_all(suppliers)
-            db.commit()
+        # 3. Seed Verified Suppliers (idempotent by supplier code)
+        seed_suppliers = [
+            Supplier(
+                code="APEX-FIX-01",
+                name="Apex Retail Fixtures Pvt Ltd",
+                contact_email="dispatch@apexfixtures.com",
+                phone="+91 20 6712 4000",
+                lead_time_days=14,
+                rating=4.5,
+                reliability_tier="Tier-1 Primary"
+            ),
+            Supplier(
+                code="LOG-BDA-01",
+                name="BlueDart Aviation Express Logistics",
+                contact_email="priority.cargo@bluedart.com",
+                phone="+91 22 2839 6000",
+                lead_time_days=2,
+                rating=4.8,
+                reliability_tier="Tier-1 Cargo"
+            ),
+            Supplier(
+                code="LOG-DEC-02",
+                name="Deccan QuickRoads Express Logistics",
+                contact_email="dispatch@deccanroads.in",
+                phone="+91 20 2567 1100",
+                lead_time_days=3,
+                rating=4.2,
+                reliability_tier="Tier-2 Ground"
+            ),
+            Supplier(
+                code="VORTEX-CLD-01",
+                name="Vortex ColdChain Engineering Pvt Ltd",
+                contact_email="dispatch@vortexcoldchain.in",
+                phone="+91 80 4123 8900",
+                lead_time_days=12,
+                rating=4.4,
+                reliability_tier="Tier-1 Cold Chain"
+            ),
+            Supplier(
+                code="VERTEX-AUT-01",
+                name="Vertex Retail Automation Ltd",
+                contact_email="logistics@vertexretail.in",
+                phone="+91 22 4890 7700",
+                lead_time_days=10,
+                rating=4.6,
+                reliability_tier="Tier-1 Hardware"
+            ),
+        ]
+        for sup_item in seed_suppliers:
+            if db.query(Supplier).filter(Supplier.code == sup_item.code).count() == 0:
+                db.add(sup_item)
+        db.commit()
 
         # 4. Seed Primary Demonstration Case: Pune Store Launch Scenario
         if db.query(OperationalRequest).filter(OperationalRequest.request_code == "REQ-2026-001").count() == 0:
@@ -504,6 +544,207 @@ def seed_database():
                 created_at=datetime.datetime.utcnow() - datetime.timedelta(hours=6)
             )
             db.add(req3_audit)
+            db.commit()
+
+        # 6. Seed Second Store Launch Case: Mumbai Flagship (Under Review, Ready for Plan Selection)
+        if db.query(OperationalRequest).filter(OperationalRequest.request_code == "REQ-2026-MUM-01").count() == 0:
+            operator_user = db.query(User).filter(User.username == "operator").first()
+
+            mum_req = OperationalRequest(
+                request_code="REQ-2026-MUM-01",
+                title="Supplier Delay: 300 Smart Checkout Kiosks for Mumbai Flagship Launch",
+                description="Smart Checkout Kiosks (SKU: KIOSK-MUM-001) for Mumbai Bandra Kurla Complex launch",
+                raw_content=(
+                    "Vendor Vertex Retail Automation notified us that 300 smart checkout kiosks for the Mumbai Bandra Kurla Complex flagship "
+                    "will be delayed by 9 days due to touchscreen controller shortages. Opening is in 6 days and only 90 units are verified in Bhiwandi depot. "
+                    "Operations must select a logistics recovery plan and submit spend authorization by 6:00 PM IST today."
+                ),
+                intake_source="email",
+                request_type="delayed_delivery",
+                status="Under Review",
+                priority="critical",
+                created_by_id=operator_user.id if operator_user else 1,
+                has_conflicts=False,
+                has_missing_info=False,
+                is_duplicate=False,
+                requires_approval=False,
+                approval_status="none",
+                created_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+            )
+            db.add(mum_req)
+            db.flush()
+
+            mum_facts = ExtractedFacts(
+                request_id=mum_req.id,
+                issue_type="delayed_delivery",
+                location="Mumbai Flagship Store (Bandra Kurla Complex)",
+                target_entity="Smart Checkout Kiosks (SKU: KIOSK-MUM-001)",
+                requested_quantity=300,
+                available_quantity=90,
+                delay_days=9,
+                deadline="Today by 6:00 PM IST (Opening in 6 days)",
+                supplier_name="Vertex Retail Automation Ltd",
+                dependencies=json.dumps([
+                    "Self-checkout payment gateway UAT certification",
+                    "Queue barrier & LAN cabling handover"
+                ]),
+                missing_fields=json.dumps([]),
+                source_spans=json.dumps({
+                    "requested_quantity": "300 smart checkout kiosks for the Mumbai Bandra Kurla Complex flagship",
+                    "delay_days": "will be delayed by 9 days",
+                    "available_quantity": "only 90 units are verified in Bhiwandi depot",
+                    "deadline": "submit spend authorization by 6:00 PM IST today"
+                }),
+                conflict_details=json.dumps({
+                    "conflict_type": "VERIFIED_MATCH",
+                    "verified_quantity": 90,
+                    "explanation": "Verified against warehouse inventory (KIOSK-MUM-001: 90 units available at Mumbai Regional Depot)"
+                }),
+                confidence_score=0.95,
+                is_corrected=False
+            )
+            db.add(mum_facts)
+
+            mum_risk = RiskAssessment(
+                request_id=mum_req.id,
+                risk_level="critical",
+                severity_score=85,
+                operational_impact="Severe throughput bottleneck: Only 30% of self-checkout kiosks (90/300) available ahead of Mumbai flagship launch.",
+                financial_impact="Estimated INR 380,000/day checkout queue abandonment & SLA penalty.",
+                schedule_delay_days=9,
+                deadline_urgency="immediate",
+                supporting_evidence=json.dumps([
+                    "Bhiwandi depot ledger confirms 90 units on hand (210-unit deficit).",
+                    "9-day vendor delay extends 3 days past scheduled flagship opening.",
+                    "Express freight cut-off is 6:00 PM IST today."
+                ])
+            )
+            db.add(mum_risk)
+
+            mum_rec1 = Recommendation(
+                request_id=mum_req.id,
+                action_key="air_express_kiosks",
+                title="Express Air Cargo Dispatch (210 Kiosks)",
+                description="Book overnight priority air cargo for 210 kiosks from Bengaluru assembly facility directly to Mumbai.",
+                feasibility="high",
+                estimated_cost=52000.0,
+                pros=json.dumps([
+                    "100% kiosk capacity ready before payment UAT window",
+                    "Protects opening-week customer checkout throughput"
+                ]),
+                cons=json.dumps([
+                    "Incurs INR 52,000 priority freight charge",
+                    "Requires Lead Approver authorization"
+                ]),
+                trade_offs="Higher freight spend for zero launch-day checkout congestion.",
+                required_approvals=json.dumps(["lead_approver", "operations_manager"]),
+                is_selected=False
+            )
+            mum_rec2 = Recommendation(
+                request_id=mum_req.id,
+                action_key="pune_shuttle_transfer",
+                title="Dedicated Express Fleet from Pune Assembly",
+                description="Run 3 dedicated box trucks from Pune Chakan hub overnight for 210 reserve units.",
+                feasibility="medium",
+                estimated_cost=21500.0,
+                pros=json.dumps([
+                    "Lowers freight spend by INR 30,500 compared to air cargo",
+                    "Arrives within 24 hours via Mumbai-Pune Expressway"
+                ]),
+                cons=json.dumps([
+                    "Requires overnight expressway security escort",
+                    "Draws West Zone contingency hardware pool"
+                ]),
+                trade_offs="Balanced cost vs 24-hour road transit dependency.",
+                required_approvals=json.dumps(["operations_manager"]),
+                is_selected=False
+            )
+            mum_rec3 = Recommendation(
+                request_id=mum_req.id,
+                action_key="hybrid_assisted_lanes",
+                title="Deploy 90 Kiosks + Temporary Handheld POS Lanes",
+                description="Operate high-volume entry bays with 90 verified kiosks and staff temporary mobile checkout tablets.",
+                feasibility="high",
+                estimated_cost=0.0,
+                pros=json.dumps([
+                    "Zero capital freight outlay",
+                    "Maintains scheduled flagship opening date"
+                ]),
+                cons=json.dumps([
+                    "Higher temporary floor staffing needed during opening week"
+                ]),
+                trade_offs="Zero freight cost traded for additional launch-week store staff.",
+                required_approvals=json.dumps(["operations_manager"]),
+                is_selected=False
+            )
+            db.add_all([mum_rec1, mum_rec2, mum_rec3])
+
+            mum_draft1 = CommunicationDraft(
+                request_id=mum_req.id,
+                draft_type="supplier_followup",
+                recipient="logistics@vertexretail.in",
+                subject="[URGENT - CRITICAL SLA] REQ-2026-MUM-01 - Express Kiosk Dispatch for Mumbai Flagship",
+                body=(
+                    "Dear Vertex Retail Automation Team,\n\n"
+                    "Regarding purchase order for Smart Checkout Kiosks (SKU: KIOSK-MUM-001) at Mumbai Bandra Kurla Complex: "
+                    "Bhiwandi warehouse holds 90 verified units leaving a 210-unit deficit ahead of flagship launch.\n\n"
+                    "Please confirm priority air cargo or Pune shuttle dispatch readiness by 6:00 PM IST today.\n\n"
+                    "OpsPilot Operations Command Center"
+                ),
+                status="draft"
+            )
+            mum_draft2 = CommunicationDraft(
+                request_id=mum_req.id,
+                draft_type="executive_summary",
+                recipient="operations-leadership@opspilot.internal",
+                subject="[OPS ADVISORY] Mumbai Flagship Kiosk Shortfall (REQ-2026-MUM-01)",
+                body=(
+                    "EXECUTIVE SUMMARY:\n"
+                    "Location: Mumbai Flagship Store (Bandra Kurla Complex)\n"
+                    "Disruption: 9-day delay on 300 Smart Checkout Kiosks (90 verified, 210 deficit).\n"
+                    "Status: Under Review — awaiting mitigation selection and budget sign-off by 6:00 PM IST.\n"
+                    "OpsPilot Record: REQ-2026-MUM-01."
+                ),
+                status="draft"
+            )
+            db.add_all([mum_draft1, mum_draft2])
+
+            mum_audits = [
+                AuditEvent(
+                    request_id=mum_req.id,
+                    actor_name="OpsPilot Intake Agent",
+                    actor_role="AI_AGENT",
+                    is_ai=True,
+                    action="INTAKE_FACTS_EXTRACTED",
+                    previous_value=None,
+                    new_value="Extracted 300 Smart Checkout Kiosks delay at Mumbai Flagship Store. Confidence score: 0.95",
+                    reason="Automated intake parsing and source quote attribution",
+                    created_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=55)
+                ),
+                AuditEvent(
+                    request_id=mum_req.id,
+                    actor_name="OpsPilot Inventory Verifier",
+                    actor_role="SYSTEM_AGENT",
+                    is_ai=True,
+                    action="INVENTORY_VERIFIED",
+                    previous_value=None,
+                    new_value="KIOSK-MUM-001: 90 units verified in Bhiwandi depot database",
+                    reason="Cross-checked against verified warehouse inventory ledger",
+                    created_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=54)
+                ),
+                AuditEvent(
+                    request_id=mum_req.id,
+                    actor_name="OpsPilot Risk Agent",
+                    actor_role="AI_AGENT",
+                    is_ai=True,
+                    action="RISK_EVALUATED",
+                    previous_value=None,
+                    new_value="Severity 85/100 (CRITICAL) - 210-unit checkout throughput shortfall",
+                    reason="Calculated schedule deficit vs Mumbai opening timeline",
+                    created_at=datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=50)
+                ),
+            ]
+            db.add_all(mum_audits)
             db.commit()
 
     finally:

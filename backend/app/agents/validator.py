@@ -82,19 +82,30 @@ def check_inventory_discrepancy(
     if not location or not target_entity:
         return False, None, "Insufficient data to cross-check inventory records"
         
-    # Search inventory records
-    loc_keyword = location.split()[0].lower() # e.g. "Pune"
-    entity_keyword = target_entity.split()[0].lower() # e.g. "Display"
-    
-    item = db.query(InventoryItem).filter(
-        InventoryItem.location.ilike(f"%{loc_keyword}%"),
-        InventoryItem.name.ilike(f"%{entity_keyword}%")
-    ).first()
-    
+    # Search inventory records: prioritize explicit SKU match if present in target_entity
+    item = None
+    sku_match = re.search(r"\b([A-Z]{2,6}-[A-Z]{2,6}-\d{2,4})\b", target_entity.upper())
+    if sku_match:
+        item = db.query(InventoryItem).filter(InventoryItem.sku == sku_match.group(1)).first()
+
     if not item:
-        # Check by SKU if present in target_entity
-        if "DISP" in target_entity:
-            item = db.query(InventoryItem).filter(InventoryItem.sku.ilike("%DISP%")).first()
+        loc_keyword = location.split()[0].lower()  # e.g. "Pune", "Bengaluru", "Mumbai"
+        entity_words = [w.lower() for w in re.findall(r"[A-Za-z]{3,}", target_entity) if w.lower() not in {"sku", "units", "smart"}]
+        for entity_keyword in entity_words:
+            item = db.query(InventoryItem).filter(
+                InventoryItem.location.ilike(f"%{loc_keyword}%"),
+                InventoryItem.name.ilike(f"%{entity_keyword}%")
+            ).first()
+            if item:
+                break
+
+    if not item:
+        # Fallback by SKU prefix if recognizable
+        for prefix in ("DISP", "HVAC", "KIOSK", "POS"):
+            if prefix in target_entity.upper():
+                item = db.query(InventoryItem).filter(InventoryItem.sku.ilike(f"%{prefix}%")).first()
+                if item:
+                    break
             
     if not item:
         return False, None, "No corresponding warehouse inventory record found for cross-verification"

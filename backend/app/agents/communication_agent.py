@@ -15,6 +15,8 @@ def draft_communications(request: OperationalRequest) -> List[Dict[str, str]]:
     requested_qty = facts.requested_quantity if facts and facts.requested_quantity is not None else 0
     deadline = facts.deadline if facts and facts.deadline else "immediately"
 
+    deficit = max(0, requested_qty - available_qty)
+
     drafts = []
 
     # 1. Supplier Urgent Expedite Notice
@@ -26,8 +28,8 @@ def draft_communications(request: OperationalRequest) -> List[Dict[str, str]]:
             f"Dear {supplier_name} Account Team,\n\n"
             f"This is an urgent notice regarding purchase order fulfillment for {target_entity} at our {location} facility. "
             f"Your team reported an impending {delay_days}-day delay on the committed delivery of {requested_qty} units.\n\n"
-            f"This location is scheduled for grand opening next week. Our current onsite verified stock is only {available_qty} units, "
-            f"leaving an unacceptable deficit of {requested_qty - available_qty} units.\n\n"
+            f"This launch timeline is critical ({deadline}). Our current onsite verified stock is only {available_qty} units, "
+            f"leaving a physical shortfall of {deficit} units.\n\n"
             f"Please provide by {deadline}:\n"
             f"1. Immediate confirmation of air-freight or express dispatch feasibility from your secondary regional depots.\n"
             f"2. Contact details for your logistics dispatch coordinator.\n"

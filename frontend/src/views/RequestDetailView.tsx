@@ -549,16 +549,46 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
             </div>
             <div className="p-3 bg-paper border border-paper-line text-xs font-mono flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
               <div>
-                <span className="font-semibold text-ink">SKU: DISP-PUN-001 (Modular Display Units)</span>
-                <div className="text-ink-muted text-[11px] mt-0.5">Location: Pune Warehouse (Chakan Hub)</div>
+                <span className="font-semibold text-ink">
+                  {facts?.target_entity || 'Unspecified Operational Inventory'}
+                </span>
+                <div className="text-ink-muted text-[11px] mt-0.5">
+                  Location: {facts?.location || 'Unspecified Warehouse Facility'}
+                </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <span className="text-[10px] text-ink-faint uppercase block">Verified Physical Stock</span>
-                <span className="font-bold text-base text-ink tabular-nums">120 units</span>
+                <span className="font-bold text-base text-ink tabular-nums">
+                  {facts?.available_quantity !== null && facts?.available_quantity !== undefined
+                    ? `${facts.available_quantity} units`
+                    : 'Not verified'}
+                </span>
               </div>
             </div>
-            <div className="mt-2 text-[11px] font-sans text-ink-muted italic">
-              Deficit calculation: 500 units required &minus; 120 verified in warehouse = <strong>380 units shortfall</strong> requiring alternative logistics.
+            <div className="mt-2 text-[11px] font-sans text-ink-muted italic space-y-1">
+              {facts?.requested_quantity !== null &&
+              facts?.requested_quantity !== undefined &&
+              facts?.available_quantity !== null &&
+              facts?.available_quantity !== undefined ? (
+                <div>
+                  Deficit calculation: {facts.requested_quantity} units required &minus; {facts.available_quantity} verified in warehouse ={' '}
+                  <strong>
+                    {Math.max(0, facts.requested_quantity - facts.available_quantity)} units shortfall
+                  </strong>{' '}
+                  {facts.requested_quantity > facts.available_quantity
+                    ? 'requiring alternative logistics.'
+                    : '(sufficient physical stock on hand).'}
+                </div>
+              ) : (
+                <div>
+                  Insufficient quantity data in extracted facts to compute physical warehouse shortfall.
+                </div>
+              )}
+              {facts?.conflict_details?.explanation && (
+                <div className="text-ink-faint not-italic font-mono text-[10px]">
+                  Ledger Check: {facts.conflict_details.explanation}
+                </div>
+              )}
             </div>
           </div>
 

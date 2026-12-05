@@ -38,9 +38,14 @@ from app.agents.validator import check_inventory_discrepancy, calculate_objectiv
 router = APIRouter(prefix="/requests", tags=["Operational Requests"])
 
 def _generate_request_code(db: Session) -> str:
-    count = db.query(OperationalRequest).count() + 1
     year = datetime.datetime.now(datetime.timezone.utc).year
-    return f"REQ-{year}-{count:03d}"
+    next_num = db.query(OperationalRequest).count() + 1
+    while True:
+        candidate = f"REQ-{year}-{next_num:03d}"
+        exists = db.query(OperationalRequest.id).filter(OperationalRequest.request_code == candidate).first()
+        if not exists:
+            return candidate
+        next_num += 1
 
 def _format_detail_response(req: OperationalRequest) -> OperationalRequestDetail:
     """Helper to convert database request entity to full detail response with JSON deserialization."""
@@ -573,6 +578,12 @@ def select_recommendation(
     req = db.query(OperationalRequest).filter(OperationalRequest.id == request_id).first()
     if not req:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request not found")
+
+    if req.status == "Closed":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot adopt a mitigation plan when request is already 'Closed'."
+        )
         
     rec = db.query(Recommendation).filter(
         Recommendation.id == recommendation_id,
@@ -624,6 +635,7 @@ def select_recommendation(
         db.add(audit)
     else:
         req.requires_approval = False
+        req.approval_status = "none"
         req.status = "In Progress"
         
         audit = AuditEvent(
